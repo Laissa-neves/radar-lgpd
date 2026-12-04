@@ -31,6 +31,14 @@ describe('isValidCpf', () => {
     expect(isValidCpf('892770227100')).toBe(false);
     expect(isValidCpf('abc')).toBe(false);
   });
+
+  it('exige o formato de CPF, sem letras no meio', () => {
+    expect(isValidCpf('892 770 227 10')).toBe(true);
+    expect(isValidCpf(' 892.770.227-10 ')).toBe(true);
+    expect(isValidCpf('abc892x770y227-10 zz')).toBe(false);
+    expect(isValidCpf('8 9 2 7 7 0 2 2 7 1 0')).toBe(false);
+    expect(isValidCpf('892-770-227-10')).toBe(false);
+  });
 });
 
 describe('detectCpf', () => {
@@ -93,5 +101,9 @@ describe('detectCpf', () => {
   it('aceita pontuação logo depois do CPF', () => {
     expect(detectCpf(`O CPF é ${CPF_MASKED}.`)).toHaveLength(1);
     expect(detectCpf(`(${CPF_MASKED})`)).toHaveLength(1);
+  });
+
+  it('encontra CPF separado por espaços', () => {
+    expect(detectCpf('CPF 892 770 227 10')).toMatchObject([{ excerpt: '892 770 227 10' }]);
   });
 });

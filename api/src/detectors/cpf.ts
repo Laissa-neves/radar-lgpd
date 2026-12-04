@@ -1,7 +1,12 @@
 import { Detector, Match, NOT_AFTER_NUMBER, NOT_BEFORE_NUMBER, hasContextBefore, round } from './types';
 
+// 11 dígitos puros, com pontos e hífen ou separados por espaço
+const FORMAT = /^(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{3} \d{3} \d{3}[ -]\d{2})$/;
+
 export function isValidCpf(value: string): boolean {
-  const digits = value.replace(/\D/g, '');
+  const trimmed = value.trim();
+  if (!FORMAT.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, '');
   if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
 
   const checkDigit = (length: number) => {
@@ -14,7 +19,10 @@ export function isValidCpf(value: string): boolean {
   return checkDigit(9) === Number(digits[9]) && checkDigit(10) === Number(digits[10]);
 }
 
-const CPF = new RegExp(`${NOT_AFTER_NUMBER}\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}${NOT_BEFORE_NUMBER}`, 'g');
+const CPF = new RegExp(
+  `${NOT_AFTER_NUMBER}(?:\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}|\\d{3} \\d{3} \\d{3}[ -]\\d{2})${NOT_BEFORE_NUMBER}`,
+  'g',
+);
 const FULL_MASK = /^\d{3}\.\d{3}\.\d{3}-\d{2}$/;
 const NO_MASK = /^\d{11}$/;
 const CONTEXT = /cpf/i;
