@@ -52,4 +52,21 @@ describe('detectAll', () => {
     const found = detectAll(`doc ${CPF_BARE}`);
     expect(found.map((match) => match.type)).toEqual(['cpf']);
   });
+
+  it('CPF e endereço juntos aparecem os dois', () => {
+    const found = detectAll('Mora na Rua Augusta 120 CPF 89277022710');
+    expect(found.map((match) => [match.type, match.excerpt])).toEqual([
+      ['endereco', 'Rua Augusta 120'],
+      ['cpf', '89277022710'],
+    ]);
+  });
+
+  it('na sobreposição o logradouro é aparado em vez de sumir', () => {
+    const found = detectAll('Rua Augusta 11 98765-4321');
+    expect(found.map((match) => [match.type, match.excerpt])).toEqual([
+      ['endereco', 'Rua Augusta'],
+      ['telefone', '11 98765-4321'],
+    ]);
+    for (const match of found) expect(match.end).toBe(match.start + match.excerpt.length);
+  });
 });

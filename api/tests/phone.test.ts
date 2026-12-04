@@ -72,6 +72,12 @@ describe('detectPhone', () => {
     const [match] = detectPhone(text);
     expect(text.slice(match.start, match.end)).toBe('(48) 3222-0099');
   });
+
+  it('ignora número só com dígitos quando o contexto é de valor', () => {
+    expect(excerpts('valor 1132345678 reais')).toEqual([]);
+    expect(excerpts('total de R$ 1132345678')).toEqual([]);
+    expect(excerpts('tel 1132345678')).toEqual(['1132345678']);
+  });
 });
 
 describe('parsePhone', () => {

@@ -97,4 +97,29 @@ describe('detectAddress: logradouro', () => {
     const found = detectAddress('Av. Atlântica, 2040, apto 51, Rio de Janeiro - RJ, 22021-001');
     expect(found.map((match) => match.kind).sort()).toEqual(['cep', 'logradouro']);
   });
+
+  it('o número do logradouro tem no máximo 5 dígitos e não engole CEP, CPF ou telefone', () => {
+    expect(excerpts('Rua das Acácias 120 CEP 01310-100')).toEqual(['01310-100', 'Rua das Acácias 120']);
+    expect(excerpts('Mora na Rua Augusta 120 CPF 89277022710')).toEqual(['Rua Augusta 120']);
+    expect(excerpts('Av Paulista 1000 11987654321')).toEqual(['Av Paulista 1000']);
+    expect(excerpts('Rua Augusta 120 Tel 11987654321')).toEqual(['Rua Augusta 120']);
+  });
+
+  it('o número com letra entra no achado', () => {
+    expect(excerpts('Rua Augusta, 1200A')).toEqual(['Rua Augusta, 1200A']);
+    expect(excerpts('Rua Augusta 15b, fundos')).toEqual(['Rua Augusta 15b']);
+  });
+
+  it('aceita o endereço todo em minúsculas quando vem com número', () => {
+    const [match] = detectAddress('mora na rua das acácias, 120');
+    expect(match).toMatchObject({ kind: 'logradouro', excerpt: 'rua das acácias, 120' });
+    expect(excerpts('rua augusta 300')).toEqual(['rua augusta 300']);
+    expect(excerpts('a rua estava vazia')).toEqual([]);
+  });
+
+  it('ignora nome de programa e expressão comum sem número', () => {
+    expect(excerpts('A Praça É Nossa passa hoje.')).toEqual([]);
+    expect(excerpts('Deu um Largo Sorriso.')).toEqual([]);
+    expect(excerpts('Encontro no Largo do Arouche')).toEqual(['Largo do Arouche']);
+  });
 });

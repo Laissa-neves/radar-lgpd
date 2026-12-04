@@ -13,6 +13,9 @@ const PHONE = new RegExp(
   'g',
 );
 const CONTEXT = /tel|fone|cel|whats|contato|ligar/i;
+// número solto perto de palavra de valor é quantia, não telefone
+const MONEY_BEFORE = /valor|total|saldo|pre[çc]o|r\$|reais/i;
+const MONEY_AFTER = /^\s*(?:reais|r\$)/i;
 
 export interface PhoneParts {
   ddd: string;
@@ -40,6 +43,9 @@ export const detectPhone: Detector = (text, options = {}) => {
 
     const start = found.index;
     const formatted = /\D/.test(excerpt);
+    const bare = !formatted && !found[1] && options.hint !== 'telefone';
+    const end = start + excerpt.length;
+    if (bare && (hasContextBefore(text, start, MONEY_BEFORE) || MONEY_AFTER.test(text.slice(end, end + 10)))) continue;
     // só dígitos pode ser qualquer número de 10 ou 11 casas
     let confidence = found[1] ? 0.95 : formatted ? 0.9 : 0.6;
     if (options.hint === 'telefone' || hasContextBefore(text, start, CONTEXT)) {
