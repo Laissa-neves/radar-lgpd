@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { Button, Card, Field, Notice, Tag, describedBy, inputClass } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { REQUEST_TYPE_LABELS, STATUS_LABELS, formatDate } from "@/lib/format";
+import { submitProtocol } from "@/lib/protocol";
 import { type ProtocolForm, protocolSchema } from "@/schemas/subject-request";
 
 const STATUS_TONES = { aberto: "warn", em_analise: "neutral", concluido: "ok", recusado: "bad" } as const;
@@ -33,7 +34,9 @@ export function ProtocolLookup() {
   return (
     <Card>
       <h2 className="text-lg font-semibold">Acompanhar um pedido</h2>
-      <form onSubmit={handleSubmit((values) => setProtocol(values.protocol))} noValidate className="mt-4 space-y-4">
+      <form onSubmit={handleSubmit((values) =>
+          submitProtocol(values.protocol, protocol, { set: setProtocol, refetch: () => void lookup.refetch() }),
+        )} noValidate className="mt-4 space-y-4">
         <Field id="protocolo" label="Protocolo" error={errors.protocol?.message}>
           <input
             type="text"
