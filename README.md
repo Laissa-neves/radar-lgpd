@@ -12,7 +12,7 @@ Ferramenta para achar dados pessoais onde eles não deveriam estar. Varre texto,
 - **Anonimização** de texto e CSV, com estratégia por tipo de dado: mascarar, hash, remover ou manter.
 - **Portal do titular.** Formulário público para pedir acesso ou exclusão dos dados. Gera protocolo e prazo de 15 dias, e o titular acompanha o andamento pelo protocolo.
 - **Área interna** com a fila de pedidos em ordem de prazo e a mudança de status.
-- **Trilha de auditoria.** Toda varredura, anonimização e mudança de pedido registra quem fez, quando e o quê. A trilha guarda contagens e rótulos, nunca o dado pessoal.
+- **Trilha de auditoria.** Toda varredura, anonimização e mudança de pedido registra quem fez, quando e o quê. A trilha guarda contagens e rótulos, nunca o dado pessoal. A nota da mudança de status e o nome do arquivo enviado passam pela máscara antes de gravar.
 
 ## Stack
 
@@ -64,7 +64,7 @@ Sobe o front, a API e o PostgreSQL. Troque a senha e o sal no `.env` antes.
 | Método | Rota | O que faz |
 |---|---|---|
 | `POST` | `/scans/text` | Varre um texto (`{ "text": "..." }`, até 100 mil caracteres) |
-| `POST` | `/scans/csv` | Varre um CSV enviado no campo `file` (até 2 MB, vírgula ou ponto e vírgula) |
+| `POST` | `/scans/csv` | Varre um CSV enviado no campo `file` (até 2 MB, em UTF-8, vírgula ou ponto e vírgula) |
 | `GET` | `/tables` | Tabelas e colunas do banco de exemplo |
 | `POST` | `/scans/table` | Varre uma tabela (`{ "table": "clientes", "columns": ["cpf"] }`) |
 | `GET` | `/scans` | Últimas 50 varreduras, sem os achados |
@@ -79,7 +79,7 @@ Sobe o front, a API e o PostgreSQL. Troque a senha e o sal no `.env` antes.
 | `GET` | `/audit` | Trilha de auditoria (`?action=pedido&limit=100`) |
 | `GET` | `/health` | Situação do serviço e do banco |
 
-Erros de validação voltam com `400`, a mensagem em `error` e, quando o problema é de um campo, o mapa `fields`.
+Erros de validação voltam com `400`, a mensagem em `error` e, quando o problema é de um campo, o mapa `fields`. As mensagens saem em português. Corpo JSON acima de 300 kb volta com `413`.
 
 Exemplo de varredura:
 
@@ -116,12 +116,12 @@ Cada tipo tem um detector em `api/src/detectors`, que devolve o trecho, a posiç
 
 | Tipo | O que reconhece | O que muda a confiança |
 |---|---|---|
-| CPF | Com ou sem máscara, sempre com os dígitos verificadores conferidos | Sem máscara vale menos. A palavra "CPF" por perto ou a coluna `cpf` aumentam |
-| E-mail | Endereço com domínio | Fixa em 0,95 |
-| Telefone | Fixo e celular com DDD válido, com ou sem +55 | Número sem formatação vale menos |
-| Endereço | Logradouro (Rua, Av., Travessa...) e CEP | Logradouro sem número vale menos. CEP sem hífen só entra com a palavra "CEP" antes |
+| CPF | Com ou sem máscara, ou separado por espaços, sempre com os dígitos verificadores conferidos | Sem máscara vale menos. A palavra "CPF" por perto ou a coluna `cpf` aumentam |
+| E-mail | Endereço com domínio, inclusive com acento na parte local | Fixa em 0,95 |
+| Telefone | Fixo e celular com DDD válido, com ou sem +55 | Número sem formatação vale menos e fica de fora perto de "valor", "R$" ou "reais" |
+| Endereço | Logradouro (Rua, Av., Travessa...) e CEP. Tudo em minúsculas só com número logo depois | Logradouro sem número vale menos. CEP sem hífen só entra com a palavra "CEP" antes |
 
-Números que são pedaço de outro maior, como CNPJ, código de barras e protocolo, não entram. Quando dois detectores disputam o mesmo trecho, fica o de maior confiança.
+Números que são pedaço de outro maior, como CNPJ, código de barras e protocolo, não entram. Quando dois detectores disputam o mesmo trecho, fica o de maior confiança. Se o perdedor é um logradouro, ele perde só o pedaço que encosta no outro achado, e os dois aparecem.
 
 No CSV e nas tabelas, o nome da coluna serve de pista: 11 dígitos em uma coluna `cpf` valem mais do que soltos em um campo de observação. Campos de texto livre também são lidos, e é neles que costuma aparecer o dado esquecido.
 
@@ -142,7 +142,7 @@ No CSV e na tabela, registro é a linha. No texto livre, é o texto inteiro. Os 
 | Estratégia | Resultado para `892.770.227-10` |
 |---|---|
 | `mascarar` (padrão) | `***.770.227-**` |
-| `hash` | `cpf_74d73669b628c15f`: código fixo para o mesmo dado, calculado com HMAC-SHA256 e o sal `HASH_SALT` |
+| `hash` | `cpf_` seguido de 16 caracteres hexadecimais: código fixo para o mesmo dado, calculado com HMAC-SHA256 e o sal `HASH_SALT`. O valor muda com o sal |
 | `remover` | `[CPF removido]` |
 | `manter` | Fica como está |
 
@@ -182,7 +182,8 @@ web/
 - **A varredura de tabelas olha só o banco de exemplo.** A API lê o schema `exemplo` do próprio banco, até 1000 linhas por tabela. Apontar para um banco de terceiros pede credenciais por conexão e leitura paginada, que ficaram de fora.
 - **Nome de tabela e de coluna nunca vem direto da requisição para o SQL.** Só passam nomes que existem no catálogo do schema de exemplo.
 - **O histórico guarda o achado mascarado.** O trecho original aparece só na resposta da varredura. No banco e na auditoria, não.
-- **O arquivo enviado não é gravado.** Fica em memória durante a requisição.
+- **O arquivo enviado não é gravado.** Fica em memória durante a requisição. O CSV precisa estar em UTF-8; em outra codificação a API recusa com `400` e pede para salvar em UTF-8.
+- **CSV anonimizado sem fórmula.** Célula que começa com `=`, `+`, `-`, `@`, tabulação ou retorno de carro ganha um apóstrofo na frente, para a planilha não executar como fórmula.
 - **Detecção por regra.** Não acha nome de pessoa, RG, data de nascimento nem dado sensível, como saúde e religião. Endereço escrito fora do padrão "tipo, nome, número" passa. Confiança alta não é certeza: o resultado pede revisão humana.
 - **A regra de risco é uma régua simples.** Serve para ordenar o que olhar primeiro. Não substitui o relatório de impacto previsto na lei.
 - **O pedido de exclusão não apaga nada sozinho.** O sistema registra, dá prazo e acompanha. Localizar e apagar os dados nos sistemas da empresa é um passo manual de quem atende.
@@ -197,6 +198,6 @@ cd api && npm test
 cd web && npm test
 ```
 
-Na API são 139 testes: cada detector com casos que devem e que não devem casar (CPF com dígito errado, CNPJ, telefone com DDD inexistente, CEP dentro de número maior), a regra de risco, as estratégias de anonimização, a leitura de CSV e tabela, e as rotas com o banco em memória, incluindo tentativa de SQL no nome da tabela e a conferência de que a auditoria não guarda dado pessoal.
+Na API são 164 testes: cada detector com casos que devem e que não devem casar (CPF com dígito errado, CNPJ, telefone com DDD inexistente, CEP dentro de número maior), a regra de risco, as estratégias de anonimização, a leitura de CSV e tabela (separador entre aspas, linha real com campo de várias linhas, fórmula neutralizada), e as rotas com o banco em memória, incluindo tentativa de SQL no nome da tabela, erros `4xx` com o status certo e a conferência de que a auditoria e o histórico não guardam dado pessoal.
 
-No front são 28 testes dos schemas dos formulários e da validação de CPF.
+No front são 32 testes dos schemas dos formulários, da validação de CPF, da nova consulta do mesmo protocolo e do tipo do pedido enviado à API.
