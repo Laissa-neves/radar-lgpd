@@ -23,6 +23,12 @@ describe("isValidCpf", () => {
     expect(isValidCpf("892.770.227-1")).toBe(false);
     expect(isValidCpf("892.770.227-100")).toBe(false);
   });
+
+  it("recusa letras no meio dos números", () => {
+    expect(isValidCpf("892 770 227 10")).toBe(true);
+    expect(isValidCpf("abc892x770y227-10 zz")).toBe(false);
+    expect(isValidCpf("8 9 2 7 7 0 2 2 7 1 0")).toBe(false);
+  });
 });
 
 describe("formatCpf", () => {

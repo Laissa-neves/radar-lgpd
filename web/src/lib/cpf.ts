@@ -1,6 +1,11 @@
-// mesma regra da API: 11 dígitos, não todos iguais, e os dois dígitos verificadores conferem
+// 11 dígitos puros, com pontos e hífen ou separados por espaço
+const FORMAT = /^(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{3} \d{3} \d{3}[ -]\d{2})$/;
+
+// mesma regra da API: formato de CPF, 11 dígitos não todos iguais, e os dois dígitos verificadores conferem
 export function isValidCpf(value: string): boolean {
-  const digits = value.replace(/\D/g, "");
+  const trimmed = value.trim();
+  if (!FORMAT.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, "");
   if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
 
   const checkDigit = (length: number) => {
