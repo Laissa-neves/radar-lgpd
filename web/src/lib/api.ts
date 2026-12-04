@@ -1,3 +1,4 @@
+import type { SubjectRequestForm } from "@/schemas/subject-request";
 import type {
   AnonymizeResult,
   AuditEntry,
@@ -69,7 +70,7 @@ export const api = {
   anonymizeCsv: (file: File, strategies: Strategies) =>
     request<AnonymizeResult>("/anonymize/csv", upload(file, { strategies: JSON.stringify(strategies) })),
 
-  createRequest: (data: { name: string; cpf: string; email: string; type: string; description: string }) =>
+  createRequest: (data: SubjectRequestForm) =>
     request<PublicRequest>("/requests", json("POST", data)),
   findRequest: (protocol: string) => request<PublicRequest>(`/requests/protocol/${encodeURIComponent(protocol)}`),
   requests: (status?: RequestStatus) =>
