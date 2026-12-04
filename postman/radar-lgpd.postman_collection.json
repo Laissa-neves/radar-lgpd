@@ -1,0 +1,584 @@
+{
+  "info": {
+    "name": "Radar LGPD",
+    "description": "Requisições da API. Rode com a API ligada em http://localhost:3001. A varredura de texto guarda o id da varredura e o pedido do titular guarda o protocolo, usados nas consultas seguintes. Nas rotas de CSV, selecione o arquivo web/public/exemplo-clientes.csv no campo file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Usuário de demonstração",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "me"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Varredura",
+      "item": [
+        {
+          "name": "Varrer texto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scans/text",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scans",
+                "text"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Cliente Marina Duarte, CPF 892.770.227-10, mora na Rua das Acácias, 120, CEP 01310-100.\\nContato: (11) 98765-4321 ou marina.duarte@exemplo.com.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('scanId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Varrer CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/scans/csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scans",
+                "csv"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "web/public/exemplo-clientes.csv",
+                  "description": "Selecione o arquivo web/public/exemplo-clientes.csv"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar tabelas de exemplo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tables"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Varrer tabela",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scans/table",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scans",
+                "table"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"table\": \"clientes\",\n  \"columns\": [\n    \"cpf\",\n    \"email\",\n    \"telefone\",\n    \"endereco\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Varrer campo de texto livre da tabela",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scans/table",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scans",
+                "table"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"table\": \"pedidos\",\n  \"columns\": [\n    \"observacao\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Histórico de varreduras",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/scans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scans"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhe da varredura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/scans/{{scanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scans",
+                "{{scanId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Regra de risco em vigor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/risk-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "risk-rules"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonimização",
+      "item": [
+        {
+          "name": "Mascarar texto (padrão)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anonymize/text",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anonymize",
+                "text"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Cliente Marina Duarte, CPF 892.770.227-10, mora na Rua das Acácias, 120, CEP 01310-100.\\nContato: (11) 98765-4321 ou marina.duarte@exemplo.com.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Estratégia por tipo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anonymize/text",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anonymize",
+                "text"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Cliente Marina Duarte, CPF 892.770.227-10, mora na Rua das Acácias, 120, CEP 01310-100.\\nContato: (11) 98765-4321 ou marina.duarte@exemplo.com.\",\n  \"strategies\": {\n    \"cpf\": \"hash\",\n    \"email\": \"remover\",\n    \"telefone\": \"mascarar\",\n    \"endereco\": \"manter\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Anonimizar CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/anonymize/csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anonymize",
+                "csv"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "web/public/exemplo-clientes.csv",
+                  "description": "Selecione o arquivo web/public/exemplo-clientes.csv"
+                },
+                {
+                  "key": "strategies",
+                  "type": "text",
+                  "value": "{\"cpf\":\"hash\",\"endereco\":\"remover\"}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Portal do titular",
+      "item": [
+        {
+          "name": "Abrir pedido de acesso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Marina Duarte\",\n  \"cpf\": \"892.770.227-10\",\n  \"email\": \"marina.duarte@exemplo.com\",\n  \"type\": \"acesso\",\n  \"description\": \"Quero saber quais dados meus vocês guardam.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('protocol', pm.response.json().protocol);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pedido com CPF inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Marina Duarte\",\n  \"cpf\": \"123.456.789-00\",\n  \"email\": \"marina.duarte@exemplo.com\",\n  \"type\": \"exclusao\",\n  \"description\": \"Quero excluir meus dados.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar pelo protocolo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/requests/protocol/{{protocol}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "protocol",
+                "{{protocol}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Área interna",
+      "item": [
+        {
+          "name": "Listar pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const first = pm.response.json().requests[0];",
+                  "if (first) pm.collectionVariables.set('requestId', first.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pedidos abertos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/requests?status=aberto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "aberto"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mudar status do pedido",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"em_analise\",\n  \"note\": \"Encaminhado ao encarregado.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trilha de auditoria",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Auditoria só de pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit?action=pedido&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "pedido"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "scanId",
+      "value": "1"
+    },
+    {
+      "key": "protocol",
+      "value": ""
+    },
+    {
+      "key": "requestId",
+      "value": "1"
+    }
+  ]
+}
