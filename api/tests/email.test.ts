@@ -40,4 +40,11 @@ describe('detectEmail', () => {
     expect(excerpts('joao.@exemplo.com')).toEqual([]);
     expect(excerpts('joao@-exemplo.com')).toEqual([]);
   });
+
+  it('aceita acento na parte local sem cortar o e-mail', () => {
+    expect(excerpts('escreva para joão@exemplo.com ou ana.lúcia@exemplo.com')).toEqual([
+      'joão@exemplo.com',
+      'ana.lúcia@exemplo.com',
+    ]);
+  });
 });

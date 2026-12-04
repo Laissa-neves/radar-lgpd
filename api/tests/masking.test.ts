@@ -19,6 +19,11 @@ describe('maskValue', () => {
 
   it('e-mail mantém a primeira letra e o domínio', () => {
     expect(mask('marina.duarte@exemplo.com')).toBe('m***@exemplo.com');
+    expect(mask('joão@exemplo.com')).toBe('j***@exemplo.com');
+  });
+
+  it('e-mail com parte local de uma letra esconde a parte local inteira', () => {
+    expect(mask('a@exemplo.com')).toBe('***@exemplo.com');
   });
 
   it('telefone mantém o DDD e os quatro últimos dígitos', () => {
@@ -35,6 +40,10 @@ describe('maskValue', () => {
   it('logradouro mantém só o tipo', () => {
     expect(mask('Rua das Acácias, 120')).toBe('Rua ***');
     expect(mask('Av. Paulista, 1000')).toBe('Av. ***');
+  });
+
+  it('logradouro com número e letra não deixa sobra', () => {
+    expect(anonymizeText('Rua Augusta, 1200A', DEFAULT_STRATEGIES, SALT).result).toBe('Rua ***');
   });
 });
 

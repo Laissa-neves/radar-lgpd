@@ -35,7 +35,9 @@ export function maskValue(match: Pick<Match, 'type' | 'kind' | 'excerpt'>): stri
 
   if (type === 'email') {
     const [local, domain] = excerpt.split('@');
-    return `${local[0]}***@${domain}`;
+    // com uma letra só, mostrar a primeira seria mostrar tudo
+    const chars = [...local];
+    return `${chars.length > 1 ? chars[0] : ''}***@${domain}`;
   }
 
   if (type === 'telefone') {
