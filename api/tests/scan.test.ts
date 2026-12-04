@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CsvError, detectDelimiter, parseCsv, toCsv } from '../src/scan/csv';
+import { CsvError, decodeCsv, detectDelimiter, parseCsv, toCsv } from '../src/scan/csv';
 import { hintFor, scanTable } from '../src/scan/table';
 import { scanText } from '../src/scan/text';
 import { CPF_LIKE_PHONE, CPF_MASKED } from './helpers';
@@ -51,6 +51,31 @@ describe('parseCsv', () => {
   it('escreve de volta com o mesmo separador', () => {
     const table = parseCsv('nome;obs\nAna;"a;b"\n');
     expect(toCsv(table, table.delimiter)).toBe('nome;obs\nAna;"a;b"\n');
+  });
+
+  it('neutraliza fórmula de planilha nas células devolvidas', () => {
+    const table = { header: ['nome', '=cabecalho'], rows: [['=HYPERLINK("http://exemplo.com")', '+1'], ['-2+3', '@SOMA(A1)'], ['\tx', 'Ana']] };
+    const lines = toCsv(table, ',').split('\n');
+    expect(lines[0]).toBe("nome,'=cabecalho");
+    expect(lines[1]).toBe(`"'=HYPERLINK(""http://exemplo.com"")",'+1`);
+    expect(lines[2]).toBe("'-2+3,'@SOMA(A1)");
+    expect(lines[3]).toBe("'\tx,Ana");
+  });
+
+  it('ignora separador dentro de aspas no cabeçalho', () => {
+    expect(detectDelimiter('"a,b,c";d\n1;2')).toBe(';');
+    expect(parseCsv('"nome, completo";cpf\nAna;1\n').header).toEqual(['nome, completo', 'cpf']);
+  });
+
+  it('guarda a linha do arquivo em que cada registro começa', () => {
+    const table = parseCsv('nome,obs\n\nAna,"linha 1\nlinha 2"\n\nBia,x\n');
+    expect(table.lines).toEqual([3, 6]);
+    expect(scanTable({ ...table, rows: [['ana@exemplo.com'], ['bia@exemplo.com']] }, 2).map((f) => f.line)).toEqual([3, 6]);
+  });
+
+  it('recusa arquivo que não está em UTF-8', () => {
+    expect(decodeCsv(Buffer.from('nome\nJoão\n', 'utf8'))).toBe('nome\nJoão\n');
+    expect(() => decodeCsv(Buffer.from('nome\nJoão\n', 'latin1'))).toThrow(/UTF-8/);
   });
 });
 

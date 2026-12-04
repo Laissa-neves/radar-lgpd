@@ -14,7 +14,7 @@ export function hintFor(columnName: string): DataType | undefined {
 }
 
 // firstLine é a linha do primeiro registro: 2 no CSV (a 1 é o cabeçalho), 1 na tabela do banco
-export function scanTable({ header, rows }: Table, firstLine: number): Finding[] {
+export function scanTable({ header, rows, lines }: Table, firstLine: number): Finding[] {
   const hints = header.map(hintFor);
   const findings: Finding[] = [];
 
@@ -24,7 +24,7 @@ export function scanTable({ header, rows }: Table, firstLine: number): Finding[]
       for (const match of detectAll(cell, { hint: hints[columnIndex] })) {
         findings.push({
           ...match,
-          line: firstLine + rowIndex,
+          line: lines?.[rowIndex] ?? firstLine + rowIndex,
           column: columnIndex + 1,
           columnName: header[columnIndex],
         });

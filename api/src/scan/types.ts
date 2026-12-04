@@ -12,4 +12,6 @@ export type ScanSource = 'texto' | 'csv' | 'tabela';
 export interface Table {
   header: string[];
   rows: string[][];
+  // linha do arquivo de cada registro, quando vem de CSV
+  lines?: number[];
 }
