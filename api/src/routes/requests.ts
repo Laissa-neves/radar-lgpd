@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../audit';
-import { HttpError } from '../http';
+import { HttpError, parseId } from '../http';
+import { maskPersonalData } from '../masking';
 import {
   REQUEST_STATUSES,
   changeStatus,
@@ -46,10 +47,12 @@ export function requestRoutes({ db, demoUser }: Context) {
   });
 
   router.patch('/requests/:id/status', async (req, res) => {
-    const id = Number(req.params.id);
+    const id = parseId(req.params.id);
     const { status, note } = updateStatusSchema.parse(req.body);
 
-    const change = Number.isInteger(id) ? await changeStatus(db, id, status) : ({ ok: false, reason: 'not_found' } as const);
+    if (!id) throw new HttpError(404, 'Pedido não encontrado.');
+
+    const change = await changeStatus(db, id, status);
     if (!change.ok) {
       if (change.reason === 'not_found') throw new HttpError(404, 'Pedido não encontrado.');
       throw new HttpError(409, `Um pedido com status "${change.from}" não pode ir para "${status}".`);
@@ -60,7 +63,7 @@ export function requestRoutes({ db, demoUser }: Context) {
       action: 'pedido.status',
       entity: 'pedido',
       entityId: id,
-      details: { protocolo: change.request.protocol, de: change.from, para: status, ...(note ? { nota: note } : {}) },
+      details: { protocolo: change.request.protocol, de: change.from, para: status, ...(note ? { nota: maskPersonalData(note) } : {}) },
     });
     res.json(change.request);
   });

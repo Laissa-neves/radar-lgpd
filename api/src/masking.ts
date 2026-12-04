@@ -101,6 +101,11 @@ export function anonymizeText(text: string, strategies: StrategyMap, salt: strin
   return { result, replaced };
 }
 
+// para gravar texto livre (nota, nome de arquivo) sem o dado pessoal que vier nele
+export function maskPersonalData(text: string): string {
+  return anonymizeText(text, DEFAULT_STRATEGIES, '').result;
+}
+
 export function anonymizeTable(table: Table, strategies: StrategyMap, salt: string) {
   const replaced = emptyCounts();
   const hints = table.header.map(hintFor);

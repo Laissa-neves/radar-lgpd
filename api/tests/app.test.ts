@@ -474,3 +474,95 @@ describe('GET /audit', () => {
     expect((await request(app).get('/audit').query({ action: "x' OR 1=1" })).status).toBe(400);
   });
 });
+
+describe('dado pessoal fora da auditoria e do histórico', () => {
+  it('a nota da mudança de status é mascarada antes de gravar', async () => {
+    const created = (await request(app).post('/requests').send({
+      name: 'Marina Duarte',
+      cpf: CPF_MASKED,
+      email: 'marina.duarte@exemplo.com',
+      type: 'acesso',
+      description: 'Quero saber quais dados meus vocês guardam.',
+    })).body;
+    const [internal] = (await request(app).get('/requests')).body.requests;
+
+    await request(app)
+      .patch(`/requests/${internal.id}/status`)
+      .send({ status: 'em_analise', note: `Titular ligou do (11) 98765-4321, CPF ${CPF_MASKED}` });
+
+    const [entry] = await audit();
+    expect(entry.details).toMatchObject({
+      protocolo: created.protocol,
+      nota: 'Titular ligou do (11) *****-4321, CPF ***.770.227-**',
+    });
+    expect(JSON.stringify(entry)).not.toContain(CPF_MASKED);
+  });
+
+  it('o nome do arquivo é mascarado no histórico e na auditoria, sem perder o acento', async () => {
+    const file = csv(SAMPLE_CSV, `joão-${CPF_MASKED}.csv`);
+    const scan = await request(app).post('/scans/csv').attach('file', file.buffer, file.options);
+    expect(scan.body.label).toBe('joão-***.770.227-**.csv');
+    expect((await request(app).get(`/scans/${scan.body.id}`)).body.label).toBe('joão-***.770.227-**.csv');
+
+    await request(app).post('/anonymize/csv').attach('file', file.buffer, file.options);
+    const entries = await audit();
+    expect(entries[0].details.arquivo).toBe('joão-***.770.227-**.csv');
+    expect(entries[1].details.origem).toBe('joão-***.770.227-**.csv');
+    expect(JSON.stringify(entries)).not.toContain(CPF_MASKED);
+  });
+});
+
+describe('erros do cliente', () => {
+  it('corpo acima de 300 kb devolve 413', async () => {
+    const res = await request(app).post('/scans/text').send({ text: 'a'.repeat(400_000) });
+    expect(res.status).toBe(413);
+    expect(res.body.error).not.toBe('Erro interno.');
+  });
+
+  it('id fora da faixa do banco devolve 404', async () => {
+    expect((await request(app).get('/scans/99999999999')).status).toBe(404);
+    expect((await request(app).get('/scans/0')).status).toBe(404);
+    expect((await request(app).patch('/requests/99999999999/status').send({ status: 'concluido' })).status).toBe(404);
+  });
+
+  it('protocolo com URL mal codificada devolve 400', async () => {
+    expect((await request(app).get('/requests/protocol/%E0%A4%A')).status).toBe(400);
+  });
+
+  it('caractere nulo e CPF com letras no pedido devolvem 400', async () => {
+    const valid = {
+      name: 'Marina Duarte',
+      cpf: CPF_MASKED,
+      email: 'marina.duarte@exemplo.com',
+      type: 'acesso',
+      description: 'Quero saber quais dados meus vocês guardam.',
+    };
+    const nul = await request(app).post('/requests').send({ ...valid, description: 'Quero meus dados \u0000 por favor' });
+    expect(nul.status).toBe(400);
+    expect(Object.keys(nul.body.fields)).toEqual(['description']);
+
+    const garbage = await request(app).post('/requests').send({ ...valid, cpf: 'abc892x770y227-10 zz' });
+    expect(garbage.status).toBe(400);
+  });
+
+  it('mensagens de validação saem em português', async () => {
+    const res = await request(app).post('/scans/text').send({ text: 123 });
+    expect(res.status).toBe(400);
+    expect(res.body.fields.text).toMatch(/esperava/i);
+    expect(res.body.fields.text).not.toMatch(/expected/i);
+  });
+
+  it('CSV fora de UTF-8 devolve 400 pedindo para salvar em UTF-8', async () => {
+    const res = await request(app)
+      .post('/anonymize/csv')
+      .attach('file', Buffer.from('nome;endereco\nJoão;Rua das Acácias, 120\n', 'latin1'), 'clientes.csv');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/UTF-8/);
+  });
+
+  it('o CSV anonimizado não leva fórmula para a planilha', async () => {
+    const file = csv('nome,obs\nAna,=1+1\n');
+    const res = await request(app).post('/anonymize/csv').attach('file', file.buffer, file.options);
+    expect(res.body.result).toBe("nome,obs\nAna,'=1+1\n");
+  });
+});

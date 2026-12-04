@@ -1,15 +1,16 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../audit';
-import { HttpError } from '../http';
+import { HttpError, parseId } from '../http';
+import { maskPersonalData } from '../masking';
 import { classifyRisk } from '../risk';
-import { parseCsv } from '../scan/csv';
+import { decodeCsv, parseCsv } from '../scan/csv';
 import { MAX_TABLE_ROWS, UnknownColumnError, listSampleTables, readSampleTable } from '../scan/sample';
 import { getScan, listScans, saveScan } from '../scan/store';
 import { scanTable } from '../scan/table';
 import { scanText } from '../scan/text';
 import { Finding, ScanSource } from '../scan/types';
-import { Context, MAX_TEXT_LENGTH, upload } from './context';
+import { Context, MAX_TEXT_LENGTH, upload, uploadedName } from './context';
 
 const textSchema = z.object({
   text: z.string().min(1, 'Informe o texto.').max(MAX_TEXT_LENGTH, 'Texto acima do limite de 100 mil caracteres.'),
@@ -45,8 +46,9 @@ export function scanRoutes({ db, demoUser }: Context) {
 
   router.post('/scans/csv', upload.single('file'), async (req, res) => {
     if (!req.file) throw new HttpError(400, 'Envie o arquivo CSV no campo "file".');
-    const table = parseCsv(req.file.buffer.toString('utf8'));
-    const label = req.file.originalname.slice(0, 120) || 'arquivo.csv';
+    const table = parseCsv(decodeCsv(req.file.buffer));
+    // o nome do arquivo fica no histórico e na auditoria, então sai mascarado
+    const label = maskPersonalData(uploadedName(req.file));
     res.status(201).json(await finish('csv', label, scanTable(table, 2), table.rows.length));
   });
 
@@ -74,8 +76,8 @@ export function scanRoutes({ db, demoUser }: Context) {
   });
 
   router.get('/scans/:id', async (req, res) => {
-    const id = Number(req.params.id);
-    const scan = Number.isInteger(id) ? await getScan(db, id) : null;
+    const id = parseId(req.params.id);
+    const scan = id ? await getScan(db, id) : null;
     if (!scan) throw new HttpError(404, 'Varredura não encontrada.');
     res.json(scan);
   });

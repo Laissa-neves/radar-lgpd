@@ -19,8 +19,16 @@ export const TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
   recusado: [],
 };
 
+// o PostgreSQL não aceita o caractere nulo em texto
+const NO_NULL: [(value: string) => boolean, string] = [(value) => !value.includes('\u0000'), 'Texto com caractere inválido.'];
+
 export const createRequestSchema = z.object({
-  name: z.string().trim().min(3, 'Informe o nome completo.').max(120),
+  name: z
+    .string()
+    .trim()
+    .min(3, 'Informe o nome completo.')
+    .max(120, 'O nome passa de 120 caracteres.')
+    .refine(...NO_NULL),
   cpf: z
     .string()
     .trim()
@@ -28,13 +36,18 @@ export const createRequestSchema = z.object({
     .transform((value) => value.replace(/\D/g, '')),
   email: z.string().trim().toLowerCase().pipe(z.email('E-mail inválido.')).pipe(z.string().max(160)),
   type: z.enum(REQUEST_TYPES, 'Tipo de pedido inválido.'),
-  description: z.string().trim().min(10, 'Descreva o pedido com pelo menos 10 caracteres.').max(2000),
+  description: z
+    .string()
+    .trim()
+    .min(10, 'Descreva o pedido com pelo menos 10 caracteres.')
+    .max(2000, 'A descrição passa de 2000 caracteres.')
+    .refine(...NO_NULL),
 });
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 
 export const updateStatusSchema = z.object({
   status: z.enum(REQUEST_STATUSES, 'Status inválido.'),
-  note: z.string().trim().max(500).optional(),
+  note: z.string().trim().max(500, 'A nota passa de 500 caracteres.').refine(...NO_NULL).optional(),
 });
 
 interface RequestRow {

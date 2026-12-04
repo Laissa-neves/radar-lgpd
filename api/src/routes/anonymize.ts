@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { recordAudit } from '../audit';
 import { DATA_TYPES } from '../detectors';
 import { HttpError } from '../http';
-import { DEFAULT_STRATEGIES, STRATEGIES, StrategyMap, anonymizeTable, anonymizeText } from '../masking';
-import { parseCsv, toCsv } from '../scan/csv';
-import { Context, MAX_TEXT_LENGTH, upload } from './context';
+import { DEFAULT_STRATEGIES, STRATEGIES, StrategyMap, anonymizeTable, anonymizeText, maskPersonalData } from '../masking';
+import { decodeCsv, parseCsv, toCsv } from '../scan/csv';
+import { Context, MAX_TEXT_LENGTH, upload, uploadedName } from './context';
 
 // tipo sem estratégia informada é mascarado
 const strategiesSchema = z
@@ -47,15 +47,15 @@ export function anonymizeRoutes({ db, demoUser, hashSalt }: Context) {
     }
     const strategies = strategiesSchema.parse(raw);
 
-    const parsed = parseCsv(req.file.buffer.toString('utf8'));
+    const parsed = parseCsv(decodeCsv(req.file.buffer));
     const { table, replaced } = anonymizeTable(parsed, strategies, hashSalt);
-    const filename = req.file.originalname.slice(0, 120) || 'arquivo.csv';
+    const filename = uploadedName(req.file);
 
     await recordAudit(db, {
       actor: demoUser,
       action: 'anonimizacao.csv',
       entity: 'csv',
-      details: { arquivo: filename, registros: parsed.rows.length, estrategias: strategies, substituidos: replaced },
+      details: { arquivo: maskPersonalData(filename), registros: parsed.rows.length, estrategias: strategies, substituidos: replaced },
     });
     res.json({
       result: toCsv(table, parsed.delimiter),
